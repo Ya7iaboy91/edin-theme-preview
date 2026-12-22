@@ -15,3 +15,13 @@ resolve under the Pages project path.
 To publish a new preview build: replace the contents of `site/` with the new
 build, commit, push to `main`. The workflow publishes it. No Vercel deploy, so
 Vercel's deploy limits do not apply.
+
+## `site/faculty-demo/`
+
+The faculty (dean) profile demo, built from `student-dashboard` with `VITE_SAMPLE=1` and
+`VITE_BASE=/edin-theme-preview/faculty-demo/`. It is a separate folder on purpose: the root of this
+project keeps serving the database-connected build, and nothing here changes it.
+
+- Preview: https://ya7iaboy91.github.io/edin-theme-preview/faculty-demo/
+- Demo sign-in: the email decides the role and any password is accepted. The accounts are listed on
+  the sign-in screen (dean, doctor, teaching assistant, student).
