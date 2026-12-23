@@ -356,7 +356,7 @@ function StaffTab({ data, reload, notify }) {
               return (
                 <tr key={key}>
                   <Field><input className="cin" value={row.full_name} onChange={e => set(row, { full_name: e.target.value })} /></Field>
-                  <Field><input className="cin" value={row.email || ''} onChange={e => set(row, { email: e.target.value })} /></Field>
+                  <Field><input className="cin email" value={row.email || ''} onChange={e => set(row, { email: e.target.value })} /></Field>
                   <Field>
                     <select className="cin rank" value={row.academic_rank || ''} onChange={e => set(row, { academic_rank: e.target.value })}>
                       <option value="">-</option>{RANKS.map(r => <option key={r}>{r}</option>)}

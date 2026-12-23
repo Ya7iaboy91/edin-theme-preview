@@ -108,3 +108,4 @@ main.manage-open .deanhead .deansw.yeartabs { display: none !important; }
 
 /* The rank names are long ("Associate Professor"); give the select room to show them whole. */
 .ftable.manage td select.cin.rank { min-width: 180px; }
+.ftable.manage td input.cin.email { min-width: 268px; }
