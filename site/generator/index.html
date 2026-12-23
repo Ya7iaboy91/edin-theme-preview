@@ -137,6 +137,12 @@ select[data-bind]{height:38px}
 .card-grading .weightsuffix{font-size:15px;font-weight:700;color:#1A1428}
 .pols .polcard{border:1px solid #D9DBE6;border-radius:8px;padding:16px;margin-bottom:16px}
 .pols .polcard h3{margin:0 0 4px;font-size:16px;font-weight:700}
+.pols .polhead{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.pols .polhead input{flex:1;min-width:0;font-family:var(--serif);font-size:16px;font-weight:700;padding:6px 8px;border:1px solid #c9ccd2;border-radius:6px}
+.duewrap{display:flex;align-items:center;gap:6px}
+.duewrap textarea{flex:1;min-width:0}
+.duewrap .tbapick{margin-top:0;white-space:nowrap}
+.duewrap .tbapick.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .polrow{display:flex;align-items:center;gap:10px;font-size:13.5px;margin:6px 0 10px}
 .polrow input{width:16px;height:16px;accent-color:var(--accent)}
 .foot{font-size:11.5px;color:var(--mut);margin-top:26px}
@@ -219,6 +225,8 @@ body{color:#1A1428;background:#FFFFFF;background-attachment:initial}
 .sidebar button.btn:hover{background:#F7F8FC;border-color:#C3C7DA;color:#0E156B}
 .sidebar button.btn.primary{background:#8F0D40;border-color:#8F0D40;color:#FFFFFF;box-shadow:0 2px 6px -2px rgba(143,13,64,.5)}
 .sidebar button.btn.primary:hover{background:#7A0B36;border-color:#7A0B36}
+html.dk .pols .polhead input{background:#14130e;color:#f4f0e2;border-color:rgba(230,185,60,.3)!important}
+html.dk .duewrap .tbapick.on{background:#e6b93c;border-color:#e6b93c;color:#0a0a09}
 .sidebar button.btn.exp{border:1px dashed #C9CCDA;background:#FFFFFF}
 .sidebar .expbadge{background:#EDEFF8;color:#0E156B}
 .sidebar .msg{color:#5F5A72}
@@ -438,6 +446,7 @@ function defaultState() {
     num_weeks: DEFAULT_WEEKS,
     assessments: Array.from({ length: DEFAULT_ASMT_ROWS }, newAS),
     policies,
+    custom_policies: [],
     bonus_5_marks: false,
   };
 }
@@ -562,6 +571,8 @@ function normalizeState(o) {
   d.num_weeks = Math.max(1, d.weeks.length);
   d.bonus_5_marks = !!(o && o.bonus_5_marks);
   if (o && o.policies) d.policies = POLICIES.reduce((acc, p) => { acc[p.key] = { enabled: !!(o.policies[p.key] && o.policies[p.key].enabled), text: (o.policies[p.key] && o.policies[p.key].text) || POLICY_DEFAULTS[p.key].text }; return acc; }, {});
+  // Extra policy blocks the instructor adds on top of the three standard ones.
+  d.custom_policies = Array.isArray(o && o.custom_policies) ? o.custom_policies.map(r => ({ id: nid(), title: (r && r.title) || '', enabled: !!(r && r.enabled), text: (r && r.text) || '' })) : d.custom_policies;
   return d;
 }
 
@@ -585,6 +596,7 @@ function setPath(bind, value) {
   else if (kind === 'cg') { const r = byId(S.classes_grid, p[1]); if (r) r[p[2]] = value; }
   else if (kind === 'loc') { const col = S.lo_columns.find(c => c.key === p[1]); if (col) col.label = value; }
   else if (kind === 'pol') { const pol = S.policies[p[1]]; if (pol) pol[p[2]] = value; }
+  else if (kind === 'cpol') { const pol = byId(S.custom_policies, p[1]); if (pol) pol[p[2]] = value; }
   else {
     const parts = bind.split('.')
     let o = S; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]]
@@ -911,7 +923,7 @@ const RENDERERS = {
       <span style="flex:1.5; min-width:180px"><textarea data-bind="as:${a.id}:name" placeholder="e.g. Assignments" rows="1" data-autogrow>${esc(a.name)}</textarea></span>
       <span style="flex:1.2; min-width:140px; display:flex; align-items:center; gap:6px"><input type="number" data-bind="as:${a.id}:weight" placeholder="e.g. 30" min="0" max="100" step="any" value="${esc(weightDisplay(a.weight))}" style="flex:1; min-width:0"><span class="weightsuffix">%</span></span>
       <span style="flex:1.5; min-width:180px">
-        <textarea data-bind="as:${a.id}:due" placeholder="e.g. 2026-09-15 or TBA" rows="1" data-autogrow data-duetoggle="${a.id}" title="Click for the calendar, or just type a date / TBA">${esc(a.due)}</textarea>
+        <div class="duewrap"><textarea data-bind="as:${a.id}:due" placeholder="e.g. 2026-09-15 or TBA" rows="1" data-autogrow data-duetoggle="${a.id}" title="Click for the calendar, or type a date / TBA">${esc(a.due)}</textarea><button type="button" class="minibtn tbapick${String(a.due || '').trim().toUpperCase() === 'TBA' ? ' on' : ''}" data-tba="${a.id}" title="Set this due date to TBA">TBA</button></div>
         <input type="date" data-duepick="${a.id}" ${/^\d{4}-\d{2}-\d{2}$/.test(a.due || '') ? `value="${esc(a.due)}"` : ''} tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0">
       </span>
       <div style="flex:0 0 auto"><button class="delbtn" data-action="rm_as:${a.id}" ${(i === 0 || S.assessments.length === 1) ? 'disabled' : ''}>Remove</button></div>
@@ -921,7 +933,7 @@ const RENDERERS = {
     const totalHtml = weightTotalHtml();
     return `<div class="card card-grading">
       <div class="cardtitle">Specify the assessments that make up the final grade (e.g. Participation, Assignment(s), Quiz(zes), Midterms, Final Exam, Project).</div>
-      <div class="caption">(TBA = To Be Announced on D2L. Enter weights as numbers only, e.g. 30 — the % sign is added automatically in the PDF.)</div>
+      <div class="caption">(TBA = To Be Announced on D2L: press the TBA button, or just type it. Click the date box to open the calendar. Enter weights as numbers only, e.g. 30 — the % sign is added automatically in the PDF.)</div>
       <div class="gridhead" style="gap:16px; margin-bottom:8px">${header}</div>
       ${rows}
       <div style="margin-top:6px"><button class="minibtn btn-add-lecture" data-action="add_as">+ Add row</button></div>
@@ -945,7 +957,13 @@ const RENDERERS = {
         <div class="field"><textarea data-bind="pol:${p.key}:text" rows="8">${esc(pol.text)}</textarea></div>
         <div class="caption" style="margin-top:6px">Plain text. Lines starting with "\item", "-" or "*" render as bullets.</div>
       </div>`;
-    }).join('')}</div>`;
+    }).join('')}${S.custom_policies.map(cp => `<div class="polcard">
+        <div class="polhead"><input type="text" data-bind="cpol:${cp.id}:title" value="${esc(cp.title)}" placeholder="Policy title" aria-label="Policy title"><button class="delbtn" data-action="rm_cpol:${cp.id}">Remove</button></div>
+        <div class="polrow"><input type="checkbox" data-bind="cpol:${cp.id}:enabled" ${cp.enabled?'checked':''}> Include this section in the PDF</div>
+        <div class="field"><textarea data-bind="cpol:${cp.id}:text" rows="8" placeholder="Type the policy text here.">${esc(cp.text)}</textarea></div>
+        <div class="caption" style="margin-top:6px">Plain text. Lines starting with "\item", "-" or "*" render as bullets.</div>
+      </div>`).join('')}
+      <div style="margin-top:4px"><button class="minibtn btn-add-lecture" data-action="add_cpol">+ Add policy block</button></div></div>`;
   },
 };
 
@@ -985,9 +1003,21 @@ function openDuePicker(id) {
     /* No calendar available: do nothing — the text box stays focused so TBA stays typeable. */
   }
 }
-document.addEventListener('focusin', e => {
-  const t = e.target.closest('[data-duetoggle]');
-  if (t) openDuePicker(t.dataset.duetoggle);
+// Clicking the Due Date box opens the calendar. TBA has its own button, and Esc
+// dismisses the calendar so the box can still be typed in by hand.
+document.addEventListener('click', e => {
+  const tba = e.target.closest('[data-tba]');
+  if (tba) {
+    const row = byId(S.assessments, tba.dataset.tba);
+    if (row) {
+      row.due = String(row.due || '').trim().toUpperCase() === 'TBA' ? '' : 'TBA';
+      saveLS();
+      render();
+    }
+    return;
+  }
+  const dueBox = e.target.closest('[data-duetoggle]');
+  if (dueBox) openDuePicker(dueBox.dataset.duetoggle);
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-bind]');
@@ -1057,6 +1087,8 @@ document.addEventListener('click', e => {
     case 'rm_wk': if (S.weeks.length > 1 && S.weeks[0].id !== id) { S.weeks = S.weeks.filter(r => r.id !== id); S.num_weeks = S.weeks.length; saveLS(); render(); } break;
     case 'add_as': S.assessments.push(newAS()); saveLS(); render(); break;
     case 'rm_as': if (S.assessments.length > 1 && S.assessments[0].id !== id) { S.assessments = S.assessments.filter(r => r.id !== id); saveLS(); render(); } break;
+    case 'add_cpol': S.custom_policies.push({ id: nid(), title: '', enabled: true, text: '' }); saveLS(); render(); break;
+    case 'rm_cpol': S.custom_policies = S.custom_policies.filter(r => r.id !== id); saveLS(); render(); break;
     case 'add_cg': {
       const gid = (id && S.class_groups.includes(id)) ? id : S.class_groups[S.class_groups.length - 1];
       const n = S.classes_grid.filter(r => r.group === gid && !r.tut).length + 1;
@@ -1624,6 +1656,7 @@ function collect() {
     .map(r => ({ name: r.name, weight: weightForPdf(r.weight), due: r.due }));
   data.policies = {};
   POLICIES.forEach(p => data.policies[p.key] = { enabled: !!S.policies[p.key].enabled, text: S.policies[p.key].text });
+  data.custom_policies = (S.custom_policies || []).map(p => ({ title: p.title || '', text: p.text || '', enabled: !!p.enabled }));
   return data;
 }
 // Parses a weight cell: accepts "30", "30%", "12.5 %", "12,5%". Returns a number or null.
@@ -1970,7 +2003,12 @@ function buildDoc(data) {
       { text: [{ text: 'Authors: ', bold: true }, author + ','] },
       { text: [{ text: 'Publisher: ', bold: true }, publisher] },
     ];
-    if (url) lines.push({ fontSize: 7.5, alignment: 'left', margin: [0, 2, 0, 0], text: [{ text: 'URL: ', bold: true }, { text: url, link: /^https?:\/\//i.test(url) ? url : 'https://' + url, color: 'blue', decoration: 'underline' }] });
+    // The raw URL is never printed: the book's own title is the link, followed
+    // by "(click here)" so the reader can see it is clickable.
+    if (url) {
+      const linkText = (String(title || '').trim() || 'Link') + ' (click here)';
+      lines.push({ fontSize: 9, alignment: 'left', margin: [0, 3, 0, 0], text: [{ text: linkText, link: /^https?:\/\//i.test(url) ? url : 'https://' + url, color: 'blue', decoration: 'underline' }] });
+    }
     return { stack: lines };
   };
   // One row per book: cover | details (with its URL last).
@@ -2073,6 +2111,11 @@ function buildDoc(data) {
       policyBlocks(data.policies[p.key].text).forEach(b => C.push(b));
     });
   }
+  // Policy blocks added by the instructor, printed after the standard three.
+  (data.custom_policies || []).filter(p => p && p.enabled && (String(p.title || '').trim() || String(p.text || '').trim())).forEach(p => {
+    C.push(sec(String(p.title || '').trim() || 'Policy'));
+    policyBlocks(p.text || '').forEach(b => C.push(b));
+  });
 
   // ---- UPEI POLICIES AND REGULATIONS
   C.push(sec('UPEI POLICIES AND REGULATIONS', true));
