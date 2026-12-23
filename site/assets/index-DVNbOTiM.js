@@ -172,7 +172,7 @@ Professional activities can also involve individual reading to remain current in
     <button class="btn" id="exportBtn">Export data (JSON)</button>
     <button class="btn" id="importBtn">Import data (JSON)</button>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none">
-    <button class="btn exp" id="autofillBtn" title="Experimental: fills every tab with sample data (no PDF is made until you press Generate PDF)">Auto-fill <span class="expbadge">Experimental</span></button>
+    <button class="btn exp" id="autofillBtn" title="Experimental: fills every tab automatically (no PDF is made until you press Generate PDF)">Auto-fill <span class="expbadge">Experimental</span></button>
     <button class="btn embedonly" id="dashExit">Back to dashboard</button>
   </aside>
 
