@@ -89,3 +89,22 @@ main.manage-open .deanhead .deansw.yeartabs { display: none !important; }
 
 .rowacts { display: flex; gap: 6px; flex-wrap: wrap; }
 .rowacts .ca-add, .rowacts .ca-remove { padding: 5px 10px; font-size: 13px; }
+
+/* Keep the controls readable: a select or an email needs room before the table scrolls. */
+.manageacts select.cin, .manageacts input.cin { width: auto; min-width: 120px; }
+.ftable.manage td select.cin { min-width: 132px; }
+.ftable.manage td input.cin { min-width: 104px; }
+.ftable.manage td:nth-child(2) input.cin { min-width: 220px; }
+.ftable.manage .mp { min-width: 150px; }
+
+/* The catalogue needs room for a course name and an email before it scrolls. */
+.ftable.manage td:nth-child(2) input.cin { min-width: 240px; }
+.ftable.manage th:nth-child(2) { min-width: 240px; }
+.ftable.manage td:first-child input.cin { min-width: 130px; }
+
+/* The term the college is in now stands out from the list. */
+.ftable.manage tr.curterm td { background: #eef7e6; }
+.ftable.manage tr.curterm td:first-child b { color: #2f4a12; }
+
+/* The rank names are long ("Associate Professor"); give the select room to show them whole. */
+.ftable.manage td select.cin.rank { min-width: 180px; }

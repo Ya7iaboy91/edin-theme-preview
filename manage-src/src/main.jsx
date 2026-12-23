@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './manage.css'
 
+window.__edinManage = { loaded: 0, syncs: 0, acts: 0, last: '' }
+window.__edinManage.loaded++
+
 const SB = 'https://egsagalwjmhiijuulamg.supabase.co'
 const KEY = 'sb_publishable_eeHUrDEll0s_NJ4JN3sapw_ijqm0Ce-'
 
@@ -355,7 +358,7 @@ function StaffTab({ data, reload, notify }) {
                   <Field><input className="cin" value={row.full_name} onChange={e => set(row, { full_name: e.target.value })} /></Field>
                   <Field><input className="cin" value={row.email || ''} onChange={e => set(row, { email: e.target.value })} /></Field>
                   <Field>
-                    <select className="cin" value={row.academic_rank || ''} onChange={e => set(row, { academic_rank: e.target.value })}>
+                    <select className="cin rank" value={row.academic_rank || ''} onChange={e => set(row, { academic_rank: e.target.value })}>
                       <option value="">-</option>{RANKS.map(r => <option key={r}>{r}</option>)}
                     </select>
                   </Field>
@@ -402,7 +405,12 @@ function TermsTab({ data, reload, notify }) {
   const [draft, setDraft] = useState({ season: 'Fall', year: new Date().getFullYear() })
   const [busy, setBusy] = useState(null)
 
-  useEffect(() => { setRows(data.terms.map(t => ({ ...t }))) }, [data.terms])
+  useEffect(() => {
+    const order = { Fall: 0, Winter: 1, 'Summer 1': 2, 'Summer 2': 3 }
+    const parse = l => { const m = /^(Fall|Winter|Summer 1|Summer 2)\s+(\d{4})$/.exec(l || ''); return m ? [Number(m[2]), order[m[1]]] : [0, 0] }
+    const sorted = [...data.terms].sort((a, b) => { const cur = Number(b.is_current) - Number(a.is_current); if (cur) return cur; const A = parse(a.label), B = parse(b.label); return B[0] - A[0] || A[1] - B[1] })
+    setRows(sorted.map(t => ({ ...t })))
+  }, [data.terms])
 
   const seasons = data.seasons
 
@@ -450,8 +458,8 @@ function TermsTab({ data, reload, notify }) {
           <thead><tr><th>Term</th><th>Courses</th><th>Offerings</th><th>Current</th><th /></tr></thead>
           <tbody>
             {rows.map(row => (
-              <tr key={row.id}>
-                <Field><b>{row.label}</b></Field>
+              <tr key={row.id} className={row.is_current ? 'curterm' : undefined}>
+                <Field><b>{row.label}</b>{row.is_current && <span className="lb ok" style={{ marginLeft: 8 }}>Current</span>}</Field>
                 <Field>{row.courses}</Field>
                 <Field>{row.offerings}</Field>
                 <Field>{row.is_current ? <span className="lb ok">Current</span> : <button type="button" className="ca-remove" onClick={() => setCurrent(row)} disabled={busy === row.id}>Make current</button>}</Field>
@@ -550,21 +558,25 @@ function teardown() {
 
 function activate() {
   const main = document.querySelector('main.wide.faculty.dean')
+  try { window.__edinManage.acts++ } catch (e) {}
   if (!main) return
   main.classList.add('manage-open')
   const anchor = main.querySelector(':scope > div.ovtabs')
   if (!anchor) return
-  if (!host || !host.isConnected) {
+  if (!host) {
     host = document.createElement('div')
     host.className = 'manage-host'
-    anchor.after(host)
     root = createRoot(host)
     root.render(<Shell onFatal={() => teardown()} />)
   }
+  // The app re-renders its children now and then; put the same host back rather than
+  // building a new root, so the tables keep their state and do not refetch.
+  if (!host.isConnected) anchor.after(host)
 }
 
 function sync() {
   const main = document.querySelector('main.wide.faculty.dean')
+  try { window.__edinManage.syncs++; window.__edinManage.last = location.hash + '|' + (main ? 'main' : 'nomain') } catch (e) {}
   if (!main) return
   if (isManageScreen()) activate()
   else if (host || main.classList.contains('manage-open')) teardown()
