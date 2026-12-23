@@ -1,0 +1,91 @@
+/* The Manage screen mounted over the built dashboard.
+   Only two jobs here: hide the parts of the old Manage screen while ours is open,
+   and style the small controls the tables need. Everything else reuses the app's classes. */
+
+main.manage-open > section.summary,
+main.manage-open > section.panel { display: none !important; }
+
+main.manage-open .deanhead .deansw.yeartabs { display: none !important; }
+
+/* The dean area hides horizontal tabs above 900px (the rail carries navigation there).
+   The Manage tabs are not navigation between screens, so they stay. */
+.dean .manage-tabs.ovtabs { display: flex; }
+
+.manage-host { display: block; }
+
+.cin {
+  font: inherit;
+  font-size: 13.5px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  width: 100%;
+  min-width: 56px;
+  box-sizing: border-box;
+}
+
+.cin.num { max-width: 96px; }
+
+.ftable tr.frow th { background: #f3efe2; padding: 5px 6px; }
+.ftable tr.frow input,
+.ftable tr.frow select {
+  width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  box-sizing: border-box;
+}
+
+.mp { position: relative; min-width: 120px; }
+.mpbtn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+.mpbtn:disabled { opacity: .55; cursor: not-allowed; }
+.mpnone { color: var(--mute); }
+.mpcaret { margin-left: auto; color: var(--mute); }
+.mpmenu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  max-height: 260px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px #00000022;
+  padding: 6px;
+}
+.mpopt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.mpopt:hover { background: #f6f2e6; }
+
+.rowacts { display: flex; gap: 6px; flex-wrap: wrap; }
+.rowacts .ca-add, .rowacts .ca-remove { padding: 5px 10px; font-size: 13px; }
