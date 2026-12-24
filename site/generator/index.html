@@ -43,10 +43,17 @@ body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif
 .sidebar .expbadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#A3154A;color:#0E156B;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
 .sidebar .note{font-size:11px;color:#D5D7E6;margin-top:24px;line-height:1.5}
 .main{flex:1;padding:0 32px 60px;min-width:0}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #D9DBE6;margin-bottom:20px;position:sticky;top:0;background:#FFFFFF;z-index:5}
-.tabs .tb{padding:12px 16px;background:none;border:none;font-size:15px;font-weight:600;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;transition:color var(--trans),border-color var(--trans)}
+/* Sliding underline: text and a small icon only, no folder, no baseline rule. One thin bar
+   under the active tab, travelling to the next one. */
+.tabs{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:22px;border:0;margin-bottom:20px;position:sticky;top:0;background:#FFFFFF;z-index:5;padding:0}
+.tabs .tb{display:inline-flex;align-items:center;gap:8px;padding:10px 2px 11px;background:none;border:none;font-size:15px;font-weight:600;cursor:pointer;color:var(--mut);border-radius:0;transition:color var(--trans)}
 .tabs .tb:hover{color:var(--ink)}
-.tabs .tb.active{color:var(--brand);border-bottom-color:var(--accent)}
+.tabs .tb.active{color:var(--brand);font-weight:700}
+.tabs .tb .tabico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;color:currentColor}
+.tabs .tb .tabico svg{width:18px;height:18px;display:block}
+.tabs .tabind{position:absolute;left:0;top:0;height:2px;border-radius:2px;background:var(--brand);pointer-events:none;transition:transform .22s cubic-bezier(.22,.75,.2,1),width .22s cubic-bezier(.22,.75,.2,1)}
+.tabs .tb:focus-visible{outline:2px solid #191713;outline-offset:3px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){.tabs .tabind{transition:none}}
 .tabs .tb .badge{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:7px;border-radius:9px;background:var(--accent);color:#0E156B;font-size:11px;font-weight:700;vertical-align:1px}
 .card{background:#FFFFFF;border:1px solid #D9DBE6;border-radius:10px;padding:22px 24px;max-width:1560px;box-shadow:var(--sh-sm);animation:fadeSlide .16s ease}
 .card .cardtitle{font-size:17px;font-weight:700;color:var(--ink);margin:0 0 14px}
@@ -137,13 +144,11 @@ select[data-bind]{height:38px}
 .card-grading .weightsuffix{font-size:15px;font-weight:700;color:#1A1428}
 .pols .polcard{border:1px solid #D9DBE6;border-radius:8px;padding:16px;margin-bottom:16px}
 .pols .polcard h3{margin:0 0 4px;font-size:16px;font-weight:700}
-.pols .polhead{display:flex;align-items:center;gap:10px;margin:0 0 4px}
-.pols .polhead input{flex:1;min-width:0;font-family:var(--serif);font-size:16px;font-weight:700;padding:6px 8px;border:1px solid #c9ccd2;border-radius:6px}
+.polrow{display:flex;align-items:center;gap:10px;font-size:13.5px;margin:6px 0 10px}
 .duewrap{display:flex;align-items:center;gap:6px}
 .duewrap textarea{flex:1;min-width:0}
 .duewrap .tbapick{margin-top:0;white-space:nowrap}
 .duewrap .tbapick.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.polrow{display:flex;align-items:center;gap:10px;font-size:13.5px;margin:6px 0 10px}
 .polrow input{width:16px;height:16px;accent-color:var(--accent)}
 .foot{font-size:11.5px;color:var(--mut);margin-top:26px}
 @media(max-width:860px){.layout{flex-direction:column}.sidebar{width:100%;flex:none}}
@@ -225,8 +230,6 @@ body{color:#1A1428;background:#FFFFFF;background-attachment:initial}
 .sidebar button.btn:hover{background:#F7F8FC;border-color:#C3C7DA;color:#0E156B}
 .sidebar button.btn.primary{background:#8F0D40;border-color:#8F0D40;color:#FFFFFF;box-shadow:0 2px 6px -2px rgba(143,13,64,.5)}
 .sidebar button.btn.primary:hover{background:#7A0B36;border-color:#7A0B36}
-html.dk .pols .polhead input{background:#14130e;color:#f4f0e2;border-color:rgba(230,185,60,.3)!important}
-html.dk .duewrap .tbapick.on{background:#e6b93c;border-color:#e6b93c;color:#0a0a09}
 .sidebar button.btn.exp{border:1px dashed #C9CCDA;background:#FFFFFF}
 .sidebar .expbadge{background:#EDEFF8;color:#0E156B}
 .sidebar .msg{color:#5F5A72}
@@ -570,9 +573,8 @@ function normalizeState(o) {
   d.assessments = Array.isArray(o && o.assessments) ? o.assessments.map(r => ({ id: nid(), name: r.name||'', weight: weightDisplay(r.weight||''), due: r.due||'', los: r.los||'' })) : d.assessments;
   d.num_weeks = Math.max(1, d.weeks.length);
   d.bonus_5_marks = !!(o && o.bonus_5_marks);
+  if (o && o.custom_policies) d.custom_policies = o.custom_policies;
   if (o && o.policies) d.policies = POLICIES.reduce((acc, p) => { acc[p.key] = { enabled: !!(o.policies[p.key] && o.policies[p.key].enabled), text: (o.policies[p.key] && o.policies[p.key].text) || POLICY_DEFAULTS[p.key].text }; return acc; }, {});
-  // Extra policy blocks the instructor adds on top of the three standard ones.
-  d.custom_policies = Array.isArray(o && o.custom_policies) ? o.custom_policies.map(r => ({ id: nid(), title: (r && r.title) || '', enabled: !!(r && r.enabled), text: (r && r.text) || '' })) : d.custom_policies;
   return d;
 }
 
@@ -637,10 +639,38 @@ function tabIssues() {
   });
   return out;
 }
+// One line icon per tab, inline: no icon font, no library. Decorative, the label is the name.
+const I = 'viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+const TAB_ICONS = {
+  courseinfo: `<span class="tabico"><svg ${I}><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5h8"/><path d="M8.5 10.5h7"/><path d="M8.5 14h4.5"/></svg></span>`,
+  instructor: `<span class="tabico"><svg ${I}><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/></svg></span>`,
+  description: `<span class="tabico"><svg ${I}><path d="M4 6h16"/><path d="M4 11h16"/><path d="M4 16h10"/></svg></span>`,
+  objectives: `<span class="tabico"><svg ${I}><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg></span>`,
+  textbooks: `<span class="tabico"><svg ${I}><path d="M4 5.5A1.5 1.5 0 015.5 4H19v16H5.5A1.5 1.5 0 014 18.5z"/><path d="M8 4v16"/></svg></span>`,
+  weekly: `<span class="tabico"><svg ${I}><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v3.5"/><path d="M16 3v3.5"/></svg></span>`,
+  grading: `<span class="tabico"><svg ${I}><path d="M3 20h18"/><rect x="5" y="12" width="3.4" height="8"/><rect x="10.3" y="8" width="3.4" height="12"/><rect x="15.6" y="4" width="3.4" height="16"/></svg></span>`,
+  policies: `<span class="tabico"><svg ${I}><path d="M12 3.5l7 2.6v5.2c0 4.2-2.9 7.4-7 9.2-4.1-1.8-7-5-7-9.2V6.1z"/><path d="M9.2 12l2 2 3.6-3.7"/></svg></span>`,
+}
+// the bar sits under whichever tab is active, and follows it
+function placeTabBar() {
+  const nav = document.getElementById('tabs')
+  if (!nav) return
+  let bar = nav.querySelector('.tabind')
+  if (!bar) { bar = document.createElement('span'); bar.className = 'tabind'; nav.insertBefore(bar, nav.firstChild) }
+  const on = nav.querySelector('.tb.active')
+  if (!on) { bar.style.opacity = '0'; return }
+  bar.style.opacity = '1'
+  bar.style.top = (on.offsetTop + on.offsetHeight - 2) + 'px'
+  bar.style.transform = `translate3d(${on.offsetLeft}px,0,0)`
+  bar.style.width = on.offsetWidth + 'px'
+}
+// the bar follows a tab click and a resize, without touching how the tabs themselves work
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tabs .tb')) requestAnimationFrame(() => requestAnimationFrame(placeTabBar)) }, true)
+addEventListener('resize', () => placeTabBar())
 function tabsHtml(issues) {
   return TABS.map(([id, label]) => {
     const n = (issues[id] || []).length;
-    return `<button class="tb ${id===activeTab?'active':''}" data-tab="${id}">${esc(label)}${n ? `<span class="badge">${n}</span>` : ''}</button>`;
+    return `<button class="tb ${id===activeTab?'active':''}" data-tab="${id}">${TAB_ICONS[id] || ''}<span>${esc(label)}</span>${n ? `<span class="badge">${n}</span>` : ''}</button>`;
   }).join('');
 }
 function renderProgress(issues) {
@@ -666,7 +696,7 @@ function missingWarnText() {
 function refreshStatus() {
   const issues = tabIssues();
   const tabsEl = document.getElementById('tabs');
-  if (tabsEl) tabsEl.innerHTML = tabsHtml(issues);
+  if (tabsEl) { tabsEl.innerHTML = tabsHtml(issues); placeTabBar() }
   renderProgress(issues);
   if (missingWarnActive) {
     const warn = missingWarnText();
@@ -933,7 +963,7 @@ const RENDERERS = {
     const totalHtml = weightTotalHtml();
     return `<div class="card card-grading">
       <div class="cardtitle">Specify the assessments that make up the final grade (e.g. Participation, Assignment(s), Quiz(zes), Midterms, Final Exam, Project).</div>
-      <div class="caption">(TBA = To Be Announced on D2L: press the TBA button, or just type it. Click the date box to open the calendar. Enter weights as numbers only, e.g. 30 — the % sign is added automatically in the PDF.)</div>
+      <div class="caption">(TBA = To Be Announced on D2L. Enter weights as numbers only, e.g. 30 — the % sign is added automatically in the PDF.)</div>
       <div class="gridhead" style="gap:16px; margin-bottom:8px">${header}</div>
       ${rows}
       <div style="margin-top:6px"><button class="minibtn btn-add-lecture" data-action="add_as">+ Add row</button></div>
@@ -957,7 +987,7 @@ const RENDERERS = {
         <div class="field"><textarea data-bind="pol:${p.key}:text" rows="8">${esc(pol.text)}</textarea></div>
         <div class="caption" style="margin-top:6px">Plain text. Lines starting with "\item", "-" or "*" render as bullets.</div>
       </div>`;
-    }).join('')}${S.custom_policies.map(cp => `<div class="polcard">
+    }).join('')}${(S.custom_policies || []).map(cp => `<div class="polcard">
         <div class="polhead"><input type="text" data-bind="cpol:${cp.id}:title" value="${esc(cp.title)}" placeholder="Policy title" aria-label="Policy title"><button class="delbtn" data-action="rm_cpol:${cp.id}">Remove</button></div>
         <div class="polrow"><input type="checkbox" data-bind="cpol:${cp.id}:enabled" ${cp.enabled?'checked':''}> Include this section in the PDF</div>
         <div class="field"><textarea data-bind="cpol:${cp.id}:text" rows="8" placeholder="Type the policy text here.">${esc(cp.text)}</textarea></div>
@@ -1003,21 +1033,22 @@ function openDuePicker(id) {
     /* No calendar available: do nothing — the text box stays focused so TBA stays typeable. */
   }
 }
-// Clicking the Due Date box opens the calendar. TBA has its own button, and Esc
-// dismisses the calendar so the box can still be typed in by hand.
 document.addEventListener('click', e => {
   const tba = e.target.closest('[data-tba]');
   if (tba) {
     const row = byId(S.assessments, tba.dataset.tba);
     if (row) {
       row.due = String(row.due || '').trim().toUpperCase() === 'TBA' ? '' : 'TBA';
-      saveLS();
-      render();
+      saveLS(); render();
     }
     return;
   }
   const dueBox = e.target.closest('[data-duetoggle]');
   if (dueBox) openDuePicker(dueBox.dataset.duetoggle);
+});
+document.addEventListener('focusin', e => {
+  const t = e.target.closest('[data-duetoggle]');
+  if (t) openDuePicker(t.dataset.duetoggle);
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-bind]');
@@ -1080,6 +1111,8 @@ document.addEventListener('click', e => {
   const [name, id] = act.dataset.action.split(':');
   switch (name) {
     case 'add_lo': S.los.push(newLO()); saveLS(); render(); break;
+    case 'add_cpol': S.custom_policies = S.custom_policies || []; S.custom_policies.push({ id: 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: '', enabled: true, text: '' }); saveLS(); render(); break;
+    case 'rm_cpol': S.custom_policies = (S.custom_policies || []).filter(r => r.id !== id); saveLS(); render(); break;
     case 'rm_lo': if (S.los.length > 1 && S.los[0].id !== id) { S.los = S.los.filter(r => r.id !== id); saveLS(); render(); } break;
     case 'add_mt': S.materials.push(newMT()); saveLS(); render(); break;
     case 'rm_mt': S.materials = S.materials.filter(r => r.id !== id); saveLS(); render(); break;
@@ -1087,8 +1120,6 @@ document.addEventListener('click', e => {
     case 'rm_wk': if (S.weeks.length > 1 && S.weeks[0].id !== id) { S.weeks = S.weeks.filter(r => r.id !== id); S.num_weeks = S.weeks.length; saveLS(); render(); } break;
     case 'add_as': S.assessments.push(newAS()); saveLS(); render(); break;
     case 'rm_as': if (S.assessments.length > 1 && S.assessments[0].id !== id) { S.assessments = S.assessments.filter(r => r.id !== id); saveLS(); render(); } break;
-    case 'add_cpol': S.custom_policies.push({ id: nid(), title: '', enabled: true, text: '' }); saveLS(); render(); break;
-    case 'rm_cpol': S.custom_policies = S.custom_policies.filter(r => r.id !== id); saveLS(); render(); break;
     case 'add_cg': {
       const gid = (id && S.class_groups.includes(id)) ? id : S.class_groups[S.class_groups.length - 1];
       const n = S.classes_grid.filter(r => r.group === gid && !r.tut).length + 1;
@@ -1654,9 +1685,9 @@ function collect() {
     .map((r, i) => ({ num: i + 1, topic: r.topic || '', reading: r.reading || '' }));
   data.assessments = S.assessments.filter(r => r.name && r.name.trim())
     .map(r => ({ name: r.name, weight: weightForPdf(r.weight), due: r.due }));
+  data.custom_policies = (S.custom_policies || []).map(p => ({ id: p.id, title: p.title, enabled: !!p.enabled, text: p.text }));
   data.policies = {};
   POLICIES.forEach(p => data.policies[p.key] = { enabled: !!S.policies[p.key].enabled, text: S.policies[p.key].text });
-  data.custom_policies = (S.custom_policies || []).map(p => ({ title: p.title || '', text: p.text || '', enabled: !!p.enabled }));
   return data;
 }
 // Parses a weight cell: accepts "30", "30%", "12.5 %", "12,5%". Returns a number or null.
@@ -2003,12 +2034,7 @@ function buildDoc(data) {
       { text: [{ text: 'Authors: ', bold: true }, author + ','] },
       { text: [{ text: 'Publisher: ', bold: true }, publisher] },
     ];
-    // The raw URL is never printed: the book's own title is the link, followed
-    // by "(click here)" so the reader can see it is clickable.
-    if (url) {
-      const linkText = (String(title || '').trim() || 'Link') + ' (click here)';
-      lines.push({ fontSize: 9, alignment: 'left', margin: [0, 3, 0, 0], text: [{ text: linkText, link: /^https?:\/\//i.test(url) ? url : 'https://' + url, color: 'blue', decoration: 'underline' }] });
-    }
+    if (url) lines.push({ fontSize: 7.5, alignment: 'left', margin: [0, 2, 0, 0], text: [{ text: 'URL: ', bold: true }, { text: url, link: /^https?:\/\//i.test(url) ? url : 'https://' + url, color: 'blue', decoration: 'underline' }] });
     return { stack: lines };
   };
   // One row per book: cover | details (with its URL last).
@@ -2111,6 +2137,7 @@ function buildDoc(data) {
       policyBlocks(data.policies[p.key].text).forEach(b => C.push(b));
     });
   }
+
   // Policy blocks added by the instructor, printed after the standard three.
   (data.custom_policies || []).filter(p => p && p.enabled && (String(p.title || '').trim() || String(p.text || '').trim())).forEach(p => {
     C.push(sec(String(p.title || '').trim() || 'Policy'));
