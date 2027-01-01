@@ -2217,7 +2217,6 @@ async function generate() {
   // cannot compile, and that has to reach the person instead of a cheerful message.
   setMsg('Building the PDF...', '');
   try {
-    if (window.COGAnalytics) COGAnalytics.track('generate_pdf');
     const printer = pdfMake.createPdf(docDef);
     const buffer = await new Promise((resolve, reject) => {
       try {
@@ -2236,6 +2235,8 @@ async function generate() {
     a.remove();
     setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 10000);
     setMsg('Compiled successfully in your browser. ' + Math.round(buffer.byteLength / 1024) + ' KB, saved to your downloads.', 'ok');
+    // Counted once, and only here: a file that failed to compile is not a generated outline.
+    if (window.COGAnalytics) COGAnalytics.track('generate_pdf');
   } catch (e) {
     setMsg('The PDF could not be built: ' + ((e && e.message) ? e.message : String(e)), 'err');
   }
@@ -2264,10 +2265,32 @@ window.COGAnalytics = (() => {
   let enabled = true, memory = {};
   const read = (key) => { try { return sessionStorage.getItem('cog_'+key); } catch { return memory[key]; } };
   const write = (key, value) => { memory[key] = String(value); try { sessionStorage.setItem('cog_'+key, String(value)); } catch {} };
+  // The counters are written by the database function itself (generator_count), called straight
+  // from this page: the site is served as static files, so there is no server of ours to relay a
+  // request. The key below is the publishable one, and the function is open to it.
+  const SB = 'https://xgktphcotoyipradgblx.supabase.co';
+  const KEY = 'sb_publishable_IpdsvbzwfsmlJlbbX7SUUA_QvDWav80';
+  function device() {
+    const ua = navigator.userAgent;
+    return /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobile|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
+  }
+  function browser() {
+    const ua = navigator.userAgent;
+    return /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV/i.test(ua) ? 'Facebook' : /Edg/i.test(ua) ? 'Edge'
+      : /SamsungBrowser/i.test(ua) ? 'Samsung' : /Firefox|FxiOS/i.test(ua) ? 'Firefox'
+      : /Chrome|CriOS/i.test(ua) ? 'Chrome' : /Safari/i.test(ua) ? 'Safari' : 'Other';
+  }
+  function post(data) {
+    return fetch(SB + '/rest/v1/rpc/generator_count', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true, credentials: 'omit' });
+  }
   function track(event, fields = {}) {
     if (!enabled || /HeadlessChrome|bot|crawler|spider/i.test(navigator.userAgent)) return;
-    const body = JSON.stringify({ event, ...fields });
-    fetch('/api/count', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, credentials: 'omit' }).catch(() => {});
+    // Who is signed in is not sent: the database reads the caller from the token on the request
+    // and records the role itself, so nothing here can claim a role it does not have.
+    const data = { p_event: event, p_source: fields.source || '', p_device: device(), p_browser: browser(), p_city: '', p_returning: fields.returning || '' };
+    // A count must land even if the function stops taking the visit's dimensions: on a shape it
+    // does not recognise, ask again with the event alone.
+    post(data).then(r => { if (r.status === 404) return post({ p_event: event }) }).catch(() => {});
   }
   function source() {
     const q = new URLSearchParams(location.search);
